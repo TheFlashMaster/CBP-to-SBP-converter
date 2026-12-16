@@ -3,7 +3,7 @@
 Wandelt `.cbp`(Megaprint)-Dateien vom Satisfactory-Calculator in spielbare Satisfactory-Blueprints (`.sbp` + `.sbpcfg`) um.
 Alles läuft lokal im Browser, es wird nichts hochgeladen.
 
-**Web-Tool:** https://DEIN-NAME.github.io/cbp2sbp/
+**Web-Tool:** https://theflashmaster.github.io/CBP-to-SBP-converter/
 
 ## Funktionen
 
