@@ -1,0 +1,12 @@
+{
+  "name": "cbp2sbp",
+  "version": "1.0.0",
+  "description": "Konvertiert Satisfactory .cbp Blueprints in .sbp/.sbpcfg (Browser-Tool + CLI)",
+  "private": true,
+  "scripts": { "build": "node build.js" },
+  "dependencies": {
+    "@etothepii/satisfactory-file-parser": "4.1.2",
+    "pako": "3.0.3"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

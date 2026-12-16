@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>CBP → Satisfactory Blueprint</title>
+<meta name="claude:search" content="Konverter-Werkzeug, das .cbp-Dateien (Satisfactory-Blueprint-JSON) im Browser in spielbare .sbp- und .sbpcfg-Blueprints umwandelt. Datei auswählen, Optionen setzen, Ergebnis als ZIP oder Einzeldateien laden. Hell und dunkel, läuft lokal ohne Upload.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--fg:#1c1b19;--mut:#6b675f;--line:#dcd8cf;--acc:#d9541e;--accfg:#fff;--ok:#1f7a45;--err:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171614;--card:#22201d;--fg:#ecebe7;--mut:#9d988d;--line:#3a3732;--acc:#f0763f;--accfg:#1a1008;--ok:#5fcf8d;--err:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171614;--card:#22201d;--fg:#ecebe7;--mut:#9d988d;--line:#3a3732;--acc:#f0763f;--accfg:#1a1008;--ok:#5fcf8d;--err:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.4rem;margin:.2em 0 .1em}
+p.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:26px 12px;text-align:center;cursor:pointer;color:var(--mut)}
+.drop.s{padding:14px 12px;margin-top:6px}
+.drop.on{border-color:var(--acc);color:var(--fg)}
+.drop strong{color:var(--fg);display:block;word-break:break-all}
+input[type=file]{display:none}
+label.row{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+label.row small{display:block;color:var(--mut)}
+input[type=checkbox]{margin-top:5px;width:18px;height:18px;accent-color:var(--acc)}
+input[type=text]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.f{font-size:.85rem;color:var(--mut);margin-bottom:4px}
+button,a.btn{display:inline-block;font:inherit;font-weight:600;border:0;border-radius:9px;padding:11px 16px;background:var(--acc);color:var(--accfg);cursor:pointer;text-decoration:none}
+button.sec,a.btn.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#msg{margin:0;font-weight:600;overflow-wrap:anywhere}
+#msg.ok{color:var(--ok)}#msg.err{color:var(--err)}
+ul.info{margin:10px 0 0;padding-left:18px;color:var(--mut);font-size:.92rem}
+ul.info li{margin:3px 0}
+.hint{font-size:.88rem;color:var(--mut);margin:12px 0 0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;word-break:break-all}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>CBP → Satisfactory Blueprint</h1>
+<p class="sub">Wandelt eine <code>.cbp</code>-Datei in <code>.sbp</code> + <code>.sbpcfg</code> um. Alles läuft lokal im Browser, es wird nichts hochgeladen.</p>
+
+<div class="card">
+<label class="drop" id="drop"><input type="file" id="file" accept=".cbp"><span id="dropText">.cbp-Datei hierher ziehen oder tippen zum Auswählen</span></label>
+<div style="margin-top:14px"><div class="f">Blueprint-Name (= Dateiname)</div><input type="text" id="name" value="Blueprint" autocomplete="off"></div>
+<label class="row"><input type="checkbox" id="oMiner" checked><span>Extraktoren entfernen<small>Miner, Wasser-/Öl-Pumpen, Fracking und Geothermie sind in Blueprints nicht erlaubt. Zugehörige Stromleitungen werden mit entfernt.</small></span></label>
+<label class="row"><input type="checkbox" id="oRail"><span>Schienen, Züge und Signale mitnehmen (experimentell)<small>Ungetestet, kann das Spiel beim Anklicken zum Absturz bringen.</small></span></label>
+<label class="row"><input type="checkbox" id="oProxy"><span>Blueprint-Proxys mitnehmen (experimentell)<small>Ungetestet. Normalerweise nicht nötig.</small></span></label>
+<div style="margin-top:14px"><div class="f">Spielstand (optional, für die Herabstufung)</div>
+<label class="drop s" id="dropSav"><input type="file" id="sav" accept=".sav"><span id="savText">.sav-Spielstand auswählen</span></label>
+<label class="row"><input type="checkbox" id="oDown" disabled><span>Nicht freigeschaltete Gebäude herabstufen<small>Z. B. Förderband Mk6 → Mk5, wenn Mk6 in deinem Spielstand noch nicht freigeschaltet ist. Gilt für Förderbänder, Lifts und Rohrleitungen. Der Spielstand wird nur lokal gelesen.</small></span></label></div>
+<div class="btns"><button id="go" disabled>Konvertieren</button></div>
+</div>
+
+<div class="card" id="res" hidden>
+<p id="msg"></p>
+<ul class="info" id="info"></ul>
+<div class="btns" id="dl"></div>
+<p class="hint" id="hint"></p>
+</div>
+<p class="hint">Ablage im Spiel: <code>%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\blueprints\&lt;Spielstandname&gt;\</code>. Beide Dateien mit gleichem Namen hineinlegen.</p>
+</main>
+<script>/*BUNDLE*/</script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var fileBytes=null,out=null,savRecipes=null,published=typeof window.claude==='object'&&window.claude&&typeof window.claude.use==='function';
+function safeName(s){return (s||'Blueprint').replace(/\.cbp$/i,'').replace(/[\\\/:*?"<>|]+/g,'_').trim()||'Blueprint'}
+function load(f){
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){fileBytes=new Uint8Array(r.result);$('dropText').textContent='';var s=document.createElement('strong');s.textContent=f.name;$('dropText').appendChild(s);$('drop').classList.add('on');$('name').value=safeName(f.name);$('go').disabled=false;$('res').hidden=true};
+  r.onerror=function(){show('Datei konnte nicht gelesen werden.',true)};
+  r.readAsArrayBuffer(f);
+}
+function savStatus(msg,on){var s=$('savText');s.textContent=msg;$('dropSav').classList.toggle('on',!!on)}
+function loadSav(f){
+  if(!f)return;
+  savRecipes=null;$('oDown').disabled=true;$('oDown').checked=false;
+  savStatus('Lese '+f.name+' …',true);
+  var r=new FileReader();
+  r.onerror=function(){savStatus('Spielstand konnte nicht gelesen werden.',false)};
+  r.onload=function(){
+    savStatus('Entpacke Spielstand … (kann bei großen Saves etwas dauern)',true);
+    setTimeout(function(){
+      try{savRecipes=CBP.readUnlockedRecipes(r.result);savStatus(f.name+': '+savRecipes.length+' freigeschaltete Rezepte erkannt',true);$('oDown').disabled=false;$('oDown').checked=true}
+      catch(e){savStatus('Spielstand nicht lesbar: '+((e&&e.message)||e),false)}
+    },40);
+  };
+  r.readAsArrayBuffer(f);
+}
+$('sav').addEventListener('change',function(e){loadSav(e.target.files[0])});
+$('file').addEventListener('change',function(e){load(e.target.files[0])});
+['dragover','dragenter'].forEach(function(t){$('drop').addEventListener(t,function(e){e.preventDefault();$('drop').classList.add('on')})});
+$('drop').addEventListener('drop',function(e){e.preventDefault();load(e.dataTransfer.files[0])});
+function show(m,err){$('res').hidden=false;$('msg').textContent=m;$('msg').className=err?'err':'ok';if(err){$('info').textContent='';$('dl').textContent='';$('hint').textContent=''}}
+function li(t){var l=document.createElement('li');l.textContent=t;$('info').appendChild(l)}
+function btn(label,fn,sec){var b=document.createElement('button');b.textContent=label;if(sec)b.className='sec';b.addEventListener('click',fn);$('dl').appendChild(b)}
+function blobLink(label,name,data,sec){var a=document.createElement('a');a.className='btn'+(sec?' sec':'');a.textContent=label;a.download=name;a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));$('dl').appendChild(a)}
+async function saveZip(name,zipBytes){
+  try{var d=await window.claude.use('downloads');if(!d){$('hint').textContent='Download ist in dieser Ansicht nicht verfügbar. Öffne die Seite im Claude-Browser-Tab oder nutze die lokale HTML-Datei.';return}
+    await d.save({filename:name+'.zip',data:zipBytes});$('hint').textContent='Das ZIP enthält beide Dateien. Entpacken und nach .sbp / .sbpcfg in den Blueprint-Ordner legen.'}
+  catch(e){if(e&&e.code==='declined')return;$('hint').textContent='Speichern fehlgeschlagen: '+((e&&e.message)||e)}
+}
+$('go').addEventListener('click',function(){
+  if(!fileBytes)return;
+  $('go').disabled=true;$('go').textContent='Konvertiere …';
+  setTimeout(function(){
+    try{
+      var name=safeName($('name').value);
+      var r=CBP.convert(fileBytes,{name:name,description:'Converted from '+name+'.cbp',removeMiner:$('oMiner').checked,keepRail:$('oRail').checked,keepProxy:$('oProxy').checked,availableRecipes:($('oDown').checked&&savRecipes)?savRecipes:null});
+      out=r;var i=r.info;
+      show('Fertig: '+i.objects+' Objekte konvertiert.',false);
+      $('info').textContent='';$('dl').textContent='';$('hint').textContent='';
+      li('Größe: ca. '+Math.round(i.extentCm.x/100)+' × '+Math.round(i.extentCm.y/100)+' × '+Math.round(i.extentCm.z/100)+' m, Designer-Maß '+i.designerDim.x+'×'+i.designerDim.y+'×'+i.designerDim.z+' Zellen (Mk.3-Designer: 6×6×6).');
+      var rm=i.removed.filter(function(x){return !/PowerLine/.test(x)}).length,pl=i.removed.length-rm;
+      if(i.removed.length)li('Entfernt: '+rm+' Objekt(e)'+(pl?' und '+pl+' zugehörige Stromleitung(en)':'')+'.');
+      if(i.clearedDanglingRefs)li(i.clearedDanglingRefs+' Verweis(e) auf nicht enthaltene Objekte geleert.');
+      if(i.downgrade){
+        if(i.downgrade.replaced.length)li('Herabgestuft: '+i.downgrade.replaced.map(function(x){return x.what+' (×'+x.count+')'}).join(', ')+'.');
+        else li('Herabstufung: Alles Nötige ist in deinem Spielstand bereits freigeschaltet.');
+        if(i.downgrade.unavailable.length){var u=i.downgrade.unavailable,sh=u.slice(0,10).map(function(x){return x.cls.replace(/^Build_/,'').replace(/_C$/,'')+' ×'+x.count}).join(', ');li('Nicht freigeschaltet, aber ohne Ersatz (bleibt im Blueprint): '+sh+(u.length>10?' … (+'+(u.length-10)+' weitere)':'')+'.')}
+      }
+      if(i.unknownRecipes.length)li('Rezepte ohne Kostendaten (Header unvollständig): '+i.unknownRecipes.join(', '));
+      var z=CBP.zip([[name+'.sbp',r.sbp],[name+'.sbpcfg',r.sbpcfg]]);
+      if(published){btn('ZIP herunterladen',function(){saveZip(name,z)})}
+      else{blobLink('ZIP (beide Dateien)',name+'.zip',z);blobLink(name+'.sbp',name+'.sbp',r.sbp,true);blobLink(name+'.sbpcfg',name+'.sbpcfg',r.sbpcfg,true)}
+    }catch(e){show('Konvertierung fehlgeschlagen: '+((e&&e.message)||e),true)}
+    $('go').disabled=false;$('go').textContent='Konvertieren';
+  },30);
+});
+})();
+</script>
+</body>
+</html>
